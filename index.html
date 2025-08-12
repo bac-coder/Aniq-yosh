@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tug‘ilgan Sana — Interaktiv Hisob</title>
+
+<!-- Hijri date lib (CDN) & html2canvas for screenshots -->
+<script src="https://unpkg.com/hijri-date/lib/hijri-date.js"></script>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f6fbff;
+    --card:#ffffff;
+    --accent:#2563eb;
+    --accent-2:#06b6d4;
+    --muted:#6b7280;
+    --glass: rgba(255,255,255,0.7);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg),#eaf6ff);
+    color:#0f172a;
+    padding:20px;
+    display:flex;
+    justify-content:center;
+  }
+  .wrap{
+    width:100%;
+    max-width:980px;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  header h1{
+    margin:0;
+    font-size:20px;
+    letter-spacing:0.2px;
+  }
+  .top-note{
+    color:var(--muted);
+    font-size:13px;
+    margin-top:6px;
+  }
+
+  .controls{
+    margin-top:18px;
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:18px;
+  }
+
+  /* Left: inputs */
+  .inputs{
+    background:var(--card);
+    padding:18px;
+    border-radius:var(--radius);
+    box-shadow: 0 8px 30px rgba(2,6,23,0.06);
+  }
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+  label{font-size:13px;color:var(--muted);min-width:86px}
+  input[type="number"], input[type="date"]{
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid #e6eef9;
+    font-size:15px;
+    width:100%;
+  }
+  .small{
+    width:120px;
+  }
+  .actions{
+    display:flex;
+    gap:8px;
+    margin-top:8px;
+  }
+  .btn{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    box-shadow: 0 6px 18px rgba(37,99,235,0.18);
+  }
+  .btn.secondary{
+    background:transparent;
+    border:1px solid #dbeafe;
+    color:var(--accent);
+    box-shadow:none;
+  }
+
+  /* Right: result card */
+  .result-card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));
+    padding:18px;
+    border-radius:var(--radius);
+    box-shadow: 0 10px 30px rgba(2,6,23,0.06);
+    position:relative;
+    overflow:hidden;
+  }
+  .icons{
+    position:absolute;
+    top:12px;
+    right:12px;
+    display:flex;
+    gap:8px;
+    opacity:0.9;
+  }
+  .icons .chip{
+    display:flex;
+    gap:6px;
+    align-items:center;
+    padding:6px 8px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:white;
+    border-radius:999px;
+    font-size:13px;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+  }
+  .stat{
+    background:linear-gradient(180deg, rgba(6,72,189,0.03), rgba(6,72,189,0.01));
+    border-radius:12px;
+    padding:12px;
+    min-height:84px;
+  }
+  .stat h3{margin:0;font-size:14px;color:var(--muted)}
+  .stat p{margin:6px 0 0;font-size:20px;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* big result box with framed look */
+  .frame{
+    margin-top:14px;
+    border-radius:12px;
+    border: 1px solid rgba(37,99,235,0.12);
+    padding:14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));
+  }
+  .frame .line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .big-num{font-size:28px;font-weight:800}
+  .sub{color:var(--muted);font-size:13px}
+
+  /* progress */
+  .progress{
+    margin-top:12px;
+    height:16px;
+    background:#eef2ff;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .progress > i{
+    display:block;
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#10b981,#06b6d4);
+    transition:width 1s linear;
+    text-align:center;
+    color:white;
+    font-weight:700;
+    font-size:12px;
+  }
+
+  /* quotes area */
+  .quotes{margin-top:12px;display:flex;gap:8px;flex-direction:column}
+  .quote{background:#fff;border-radius:10px;padding:10px;border-left:4px solid rgba(6,72,189,0.12);font-size:14px;color:#0f172a}
+
+  .footer-actions{display:flex;gap:10px;margin-top:12px}
+  .icon-btn{
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px dashed rgba(15,23,42,0.06);
+    background:transparent;
+    cursor:pointer;
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    font-weight:600;
+  }
+
+  /* responsive */
+  @media(max-width:880px){
+    .controls{grid-template-columns:1fr; }
+    .summary{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" style="flex-shrink:0">
+        <rect width="24" height="24" rx="6" fill="#e6f0ff"></rect>
+        <path d="M7 10h10M7 14h6" stroke="#2563eb" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Tug‘ilgan Sana — Interaktiv Hisob</h1>
+        <div class="top-note">Yil / Oy / Kunni qo'lda kiriting yoki pastdagi taqvimdan tanlang.</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <!-- LEFT: inputs -->
+      <div class="inputs" aria-label="Inputs">
+        <div class="row">
+          <label for="datepick">Kalendardan tanlash</label>
+          <input id="datepick" type="date" />
+        </div>
+
+        <div style="margin-top:8px;font-weight:700;color:var(--muted)">Qoʻlda kiriting</div>
+
+        <div class="row">
+          <label for="in-year">Yil</label>
+          <input id="in-year" type="number" min="1900" max="2099" placeholder="Yil (mas: 1990)">
+        </div>
+        <div class="row">
+          <label for="in-month">Oy</label>
+          <input id="in-month" type="number" min="1" max="12" placeholder="Oy (1-12)" class="small">
+          <label style="min-width:60px">Kun</label>
+          <input id="in-day" type="number" min="1" max="31" placeholder="Kun (1-31)" class="small">
+        </div>
+
+        <div class="row">
+          <label style="min-width:86px">Variant</label>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="calcBtn">Hisoblash</button>
+            <button class="btn secondary" id="nowBtn" title="Bugungi sanani toʻldiring">Bugun</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <label style="min-width:86px">Sarlavha</label>
+          <input id="titleInput" placeholder="Ismingizni yozing (ixtiyoriy)">
+        </div>
+
+        <div style="margin-top:8px" class="muted">
+          Eslatma: agar brauzeringiz maxsus kalendarni qo'llab-quvvatlasa, tug’ulgan kuningizni oson tanlashingiz mumkin.
+        </div>
+      </div>
+
+      <!-- RIGHT: results -->
+      <div class="result-card" id="resultCard" aria-live="polite">
+        <div class="icons">
+          <div class="chip" id="timeChip">⏱ <span id="liveTime" style="margin-left:6px">—</span></div>
+        </div>
+
+        <div class="summary" id="summary">
+          <div class="stat">
+            <h3>Tug‘ilgan sana</h3>
+            <p id="sanaText">—</p>
+            <div class="muted" id="weekday">—</div>
+          </div>
+          <div class="stat">
+            <h3>Yashagan</h3>
+            <p id="yearsText">—</p>
+            <div class="muted" id="ymdSmall">—</div>
+          </div>
+
+          <div class="stat">
+            <h3>Hijriy (tug‘ilgan)</h3>
+            <p id="hijriText">—</p>
+            <div class="muted" id="hijriExtra">—</div>
+          </div>
+          <div class="stat">
+            <h3>Keyingi tug‘ilgan kungacha</h3>
+            <p id="nextBD">—</p>
+            <div class="muted" id="countdownSmall">—</div>
+          </div>
+        </div>
+
+        <div class="frame" id="frameResult" style="margin-top:12px">
+          <div class="line">
+            <div>
+              <div class="sub" id="titlePreview">Sizning natijangiz</div>
+              <div class="big-num" id="animatedYears">0 yil</div>
+            </div>
+            <div style="text-align:right">
+              <div class="sub">Umumiy soniya</div>
+              <div class="big-num" id="animatedSeconds">0</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
+            <div style="flex:1">
+              <div class="sub">Payg’amparimiz yoshi (63 yil )</div>
+              <div class="progress" aria-hidden="true"><i id="progFill">0%</i></div>
+            </div>
+            <div style="width:170px;text-align:center">
+              <div class="sub">Tug‘ilgan oy ma’nosi</div>
+              <div id="monthTag" style="font-weight:700;margin-top:6px">—</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px">
+              <div class="muted">📜 Hadis</div>
+              <div id="hadisBlock" class="quote">—</div>
+            </div>
+            <div style="flex:1;min-width:220px">
+              <div class="muted">📖 Oyat</div>
+              <div id="oyatBlock" class="quote">—</div>
+            </div>
+          </div>
+
+          <div class="quotes">
+            <div class="muted">💡 Hikmat</div>
+            <div id="hikmatBlock" class="quote">—</div>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="icon-btn" id="screenshotBtn">📸 Skrinshot</button>
+          <button class="icon-btn" id="shareBtn">🔗 Ulashish</button>
+          <button class="icon-btn" id="copyBtn">📋 Matnni nusxalash</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* ---------------------------
+   Data: hadislar, oyatlar, hikmatlar
+   --------------------------- */
+const hadislar = [
+  "Eng yaxshi inson – boshqalarga foydasi tegadigan kishidir. (Hadis)",
+  "Allohning eng sevimli bandasi — o‘z ahliga mehribon bo‘lgan kimsadir. (Hadis)",
+  "Ilm izlash har bir musulmon uchun farzdir. (Hadis - mashhur tarjima)",
+  "Sabr qiling; Alloh sabr qiluvchilar bilan birgadir. (Hadis)"
+];
+const oyatlar = [
+  "“Iqro’! Oʻqigiling!” (Al-'Alaq, 1-oyat).",
+  "“Albatta, qiyinchilik bilan yengillik bor.” (Ash-Sharh, 5-6).",
+  "“...va Alloh sabr qiluvchilar bilan birgadir.” (Al-Baqara, 153)."
+];
+const hikmatlar = [
+  "Vaqtni hurmat qilgan kishi hayotini hurmat qiladi.",
+  "Har kuni kichik yaxshilik — katta natija keltiradi.",
+  "Ilm qudratdir; uni izlab toping va boshqalar bilan bo‘ling."
+];
+
+const monthMeanings = {
+  1: "Qish - yangi boshlanish",
+  2: "Sevgi va iliqlik",
+  3: "Bahor, uyg‘onish",
+  4: "Mehnat va umid",
+  5: "Hosil va baraka",
+  6: "Ergashgan shijoat",
+  7: "Yoz — to‘kinlik",
+  8: "Oila va dam olish",
+  9: "Maktab, bilim",
+  10: "Mehnat mevasini terish",
+  11: "Xotira va yaxshilik",
+  12: "Yilni yakunlash"
+};
+
+/* ---------------------------
+   Helpers: DOM refs
+   --------------------------- */
+const datepick = document.getElementById('datepick');
+const inYear = document.getElementById('in-year');
+const inMonth = document.getElementById('in-month');
+const inDay = document.getElementById('in-day');
+const calcBtn = document.getElementById('calcBtn');
+const nowBtn = document.getElementById('nowBtn');
+
+const sanaText = document.getElementById('sanaText');
+const weekday = document.getElementById('weekday');
+const yearsText = document.getElementById('yearsText');
+const ymdSmall = document.getElementById('ymdSmall');
+const hijriText = document.getElementById('hijriText');
+const hijriExtra = document.getElementById('hijriExtra');
+const nextBD = document.getElementById('nextBD');
+const countdownSmall = document.getElementById('countdownSmall');
+
+const animatedYears = document.getElementById('animatedYears');
+const animatedSeconds = document.getElementById('animatedSeconds');
+const progFill = document.getElementById('progFill');
+
+const hadisBlock = document.getElementById('hadisBlock');
+const oyatBlock = document.getElementById('oyatBlock');
+const hikmatBlock = document.getElementById('hikmatBlock');
+const monthTag = document.getElementById('monthTag');
+const titleInput = document.getElementById('titleInput');
+const titlePreview = document.getElementById('titlePreview');
+
+const liveTime = document.getElementById('liveTime');
+
+/* ---------------------------
+   Time display live
+   --------------------------- */
+function updateLiveTime(){
+  const now = new Date();
+  liveTime.textContent = now.toLocaleTimeString();
+}
+setInterval(updateLiveTime,1000);
+updateLiveTime();
+
+/* ---------------------------
+   Sync: datepick -> manual inputs and vice-versa
+   --------------------------- */
+datepick.max = new Date().toISOString().split('T')[0]; // prevent future dates
+datepick.addEventListener('change', e=>{
+  if(!e.target.value) return;
+  const d = new Date(e.target.value + 'T00:00:00');
+  inYear.value = d.getFullYear();
+  inMonth.value = d.getMonth()+1;
+  inDay.value = d.getDate();
+});
+[inYear,inMonth,inDay].forEach(inp=>{
+  inp.addEventListener('input', ()=>{
+    const y = parseInt(inYear.value), m = parseInt(inMonth.value), d = parseInt(inDay.value);
+    if(!y || !m || !d) return;
+    // normalize month/day for date input compatibility
+    try{
+      const dt = new Date(y, m-1, d);
+      if(dt.getFullYear()===y && dt.getMonth()===(m-1) && dt.getDate()===d){
+        datepick.value = dt.toISOString().split('T')[0];
+      }
+    }catch(err){}
+  });
+});
+
+/* ---------------------------
+   Utility: smooth counter animation
+   - animateNumber(el, start, end, duration, suffix)
+   --------------------------- */
+function animateNumber(el, start, end, duration=900, suffix=''){
+  const startTime = performance.now();
+  const range = end - start;
+  function frame(now){
+    const t = Math.min((now - startTime)/duration, 1);
+    // easeOutQuad
+    const eased = 1 - (1 - t)*(1 - t);
+    const current = Math.floor(start + range * eased);
+    el.textContent = current.toLocaleString() + (suffix?(' '+suffix):'');
+    if(t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------------------
+   Main: calculate and render
+   --------------------------- */
+function calculateAndRender(){
+  const y = parseInt(inYear.value);
+  const m = parseInt(inMonth.value);
+  const d = parseInt(inDay.value);
+  if(!y || !m || !d){
+    alert("Iltimos yil, oy va kunni toʻliq kiriting.");
+    return;
+  }
+  const birth = new Date(y, m-1, d, 0,0,0);
+  const now = new Date();
+  if(birth > now){
+    alert("Tug‘ilgan sana kelajakda bo‘lishi mumkin emas.");
+    return;
+  }
+
+  // Basic human readable
+  sanaText.textContent = birth.toLocaleDateString();
+  const wk = ["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
+  weekday.textContent = wk[birth.getDay()];
+
+  // Calculate y/m/d precisely
+  let years = now.getFullYear() - birth.getFullYear();
+  let months = now.getMonth() - birth.getMonth();
+  let days = now.getDate() - birth.getDate();
+  if(days < 0){
+    // borrow month
+    const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0); // last day of prev month
+    days += prevMonth.getDate();
+    months -= 1;
+  }
+  if(months < 0){
+    months += 12;
+    years -= 1;
+  }
+  yearsText.textContent = `${years} yil`;
+  ymdSmall.textContent = `${months} oy, ${days} kun`;
+
+  // total seconds lived
+  const totalSeconds = Math.floor((now - birth)/1000);
+
+  // Hijri calculation
+  try{
+    const h = new HijriDate(birth);
+    // HijriDate months are 0-indexed in this lib
+    hijriText.textContent = `${h.getFullYear()} H, ${h.getMonth()+1} H-oy, ${h.getDate()} H-kun`;
+    hijriExtra.textContent = `Hijriy: ${h.toString ? h.toString() : ''}`;
+  }catch(e){
+    hijriText.textContent = "Hijriy hisoblash imkoniyati hozircha yo'q";
+    hijriExtra.textContent = "";
+  }
+
+  // Next birthday
+  let nextBD = new Date(now.getFullYear(), birth.getMonth(), birth.getDate(), 0,0,0);
+  if(nextBD < now) nextBD.setFullYear(nextBD.getFullYear()+1);
+  const diffMs = nextBD - now;
+  const diffDays = Math.floor(diffMs / (24*3600*1000));
+  const diffH = Math.floor((diffMs % (24*3600*1000)) / (3600*1000));
+  const diffMin = Math.floor((diffMs % (3600*1000)) / (60000));
+  const diffSec = Math.floor((diffMs % 60000) / 1000);
+  nextBDText = `${diffDays} kun, ${diffH} soat, ${diffMin} min, ${diffSec} sek`;
+  nextBD.textContent = nextBDText;
+  countdownSmall.textContent = `Keyingi tug‘ilgan kungacha: ${diffDays} kun`;
+
+  // Animate big numbers
+  animateNumber(animatedYears, 0, years, 1100, 'yil');
+  animateNumber(animatedSeconds, 0, totalSeconds, 1300, 'soniya');
+
+  // Progress bar (63 yil)
+  const percent = Math.min(Math.round((years / 63) * 100), 100);
+  progFill.style.width = percent + '%';
+  progFill.textContent = percent + '%';
+
+  // Random quotes
+  hadisBlock.textContent = hadislar[Math.floor(Math.random()*hadislar.length)];
+  oyatBlock.textContent = oyatlar[Math.floor(Math.random()*oyatlar.length)];
+  hikmatBlock.textContent = hikmatlar[Math.floor(Math.random()*hikmatlar.length)];
+
+  // Month tag
+  monthTag.textContent = monthMeanings[m] || '—';
+
+  // Title preview
+  titlePreview.textContent = titleInput.value.trim() || 'Sizning natijangiz';
+
+  // Start small live countdown ticking for the next birthday (update every second)
+  startNextBDTimer(nextBD);
+
+  // Reveal / focus (scroll into view)
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ---------------------------
+   Next birthday live timer
+   --------------------------- */
+let nextBDInterval = null;
+function startNextBDTimer(targetDate){
+  if(nextBDInterval) clearInterval(nextBDInterval);
+  nextBDInterval = setInterval(()=>{
+    const now = new Date();
+    const diff = targetDate - now;
+    if(diff <= 0){
+      clearInterval(nextBDInterval);
+      document.getElementById('nextBD').textContent = "Bugun tug'ilgan kuningiz! 🎉";
+      document.getElementById('countdownSmall').textContent = "Tabriklar! Bugun";
+      return;
+    }
+    const d = Math.floor(diff / (24*3600*1000));
+    const h = Math.floor((diff % (24*3600*1000)) / (3600*1000));
+    const min = Math.floor((diff % (3600*1000)) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('nextBD').textContent = `${d} kun ${h} soat ${min} min ${s} sek`;
+  }, 1000);
+}
+
+/* ---------------------------
+   Buttons
+   --------------------------- */
+calcBtn.addEventListener('click', calculateAndRender);
+nowBtn.addEventListener('click', ()=>{
+  const now = new Date();
+  inYear.value = now.getFullYear();
+  inMonth.value = now.getMonth()+1;
+  inDay.value = now.getDate();
+  datepick.value = now.toISOString().split('T')[0];
+});
+
+/* ---------------------------
+   Screenshot using html2canvas
+   --------------------------- */
+document.getElementById('screenshotBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('resultCard');
+  html2canvas(el, {scale: 1.8, useCORS:true}).then(canvas=>{
+    const link = document.createElement('a');
+    link.download = `tugilgan_natija_${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }).catch(err=>{
+    alert("Skrinshot olishda xato: " + (err && err.message ? err.message : err));
+  });
+});
+
+/* ---------------------------
+   Share (Web Share API) or fallback copy
+   --------------------------- */
+document.getElementById('shareBtn').addEventListener('click', async ()=>{
+  const text = buildShareText();
+  if(navigator.share){
+    try{
+      await navigator.share({title: titlePreview.textContent, text});
+    }catch(e){
+      alert("Ulashinganda xato: " + e.message);
+    }
+  }else{
+    // fallback: copy to clipboard
+    try{
+      await navigator.clipboard.writeText(text);
+      alert("Natija nusxalandi. (Endi ijtimoiy tarmoqqa qo‘yishingiz mumkin)");
+    }catch(e){
+      alert("Brauzeringiz ulashishni qo‘llab-quvvatlamaydi va nusxalash ham uddaladi.");
+    }
+  }
+});
+
+/* ---------------------------
+   Copy text button
+   --------------------------- */
+document.getElementById('copyBtn').addEventListener('click', async ()=>{
+  try{
+    await navigator.clipboard.writeText(buildShareText());
+    alert("Matn nusxalandi.");
+  }catch(e){
+    alert("Nusxalash imkoni yo‘q: " + e.message);
+  }
+});
+
+function buildShareText(){
+  return `${titlePreview.textContent}\nTug‘ilgan sana: ${sanaText.textContent} (${weekday.textContent})\nYashagan: ${yearsText.textContent} ${ymdSmall.textContent}\nHijriy: ${hijriText.textContent}\nHadis: ${hadisBlock.textContent}\n${window.location.href}`;
+}
+
+/* ---------------------------
+   Initialize with example (optional)
+   --------------------------- */
+(function initDemo(){
+  // set default to 1990-01-01 for demo
+  const demo = new Date();
+  demo.setFullYear(demo.getFullYear()-30);
+  datepick.value = demo.toISOString().split('T')[0];
+  inYear.value = demo.getFullYear();
+  inMonth.value = demo.getMonth()+1;
+  inDay.value = demo.getDate();
+  // automatically calculate once
+  // calculateAndRender(); // uncomment if you want auto-run on load
+})();
+</script>
+</body>
+</html>
